@@ -404,7 +404,7 @@ app.get('/historico', async (req, res) => {
              h.data_devolucao_final AS data_devolucao,
              h.data_pagamento_multa,
              h.idEmprestimo,
-             h.idExemplar AS idExemplar_Emprestado,
+             h.idExemplar,
              h.idAluno,
              h.status_livro_devolucao,
              h.descricao,
@@ -434,6 +434,7 @@ app.get('/historico', async (req, res) => {
     res.status(500).json({ erro: err.message });
   }
 });
+
 app.get('/historico/:id', async (req, res) => {
   try {
     const pool = await getPool();
