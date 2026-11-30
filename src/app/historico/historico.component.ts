@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -69,7 +69,10 @@ export class HistoricoComponent implements OnInit {
   erro: string = '';
   registros: HistoricoView[] = [];
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
     this.carregarHistorico();
@@ -81,6 +84,7 @@ export class HistoricoComponent implements OnInit {
     this.loading = true;
     this.erro = '';
     this.registros = [];
+    this.cdr.detectChanges();
 
     try {
       let url = `${this.API}/historico`;
@@ -88,19 +92,23 @@ export class HistoricoComponent implements OnInit {
         url += `?busca=${encodeURIComponent(this.termoBusca.trim())}`;
       }
 
-      const dados = await firstValueFrom(
-        this.http.get<HistoricoItem[]>(url)
+      const resposta = await firstValueFrom(
+        this.http.get<any>(url)
       );
 
-      this.registros = (dados ?? []).map(item => this.mapItem(item));
-    } catch {
+      const lista: HistoricoItem[] = Array.isArray(resposta)
+        ? resposta
+        : (resposta?.dados ?? resposta?.historico ?? resposta?.data ?? []);
+
+      this.registros = lista.map(item => this.mapItem(item));
+    } catch (err) {
+      console.error('Erro ao carregar histórico:', err);
       this.erro = 'Erro ao conectar ou renderizar dados do Back-end.';
     } finally {
       this.loading = false;
+      this.cdr.detectChanges();
     }
   }
-
-  
 
   // ─── Limpar filtro ───────────────────────────────────────────────────────
 
