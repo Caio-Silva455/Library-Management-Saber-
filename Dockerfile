@@ -1,4 +1,3 @@
-
 # --- Etapa 1: build da aplicação Angular ---
 FROM node:22-alpine AS build
 
@@ -8,6 +7,7 @@ COPY package*.json ./
 RUN npm ci
 
 COPY . .
+ENV NODE_OPTIONS="--max-old-space-size=1536"
 RUN npm run build -- --configuration production
 
 # --- Etapa 2: servir os arquivos estáticos com Nginx ---
