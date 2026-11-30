@@ -398,13 +398,21 @@ app.get('/historico', async (req, res) => {
 
     const request = pool.request();
     let querySQL = `
-      SELECT h.id, h.data_emprestimo, h.data_devolucao, h.data_pagamento_multa,
-             h.descricao, h.idExemplar_Emprestado,
-             al.nome AS nome_aluno, liv.titulo AS titulo_livro
+      SELECT h.id,
+             h.data_emprestimo,
+             h.data_devolucao_estimada,
+             h.data_devolucao_final AS data_devolucao,
+             h.data_pagamento_multa,
+             h.idEmprestimo,
+             h.idExemplar AS idExemplar_Emprestado,
+             h.idAluno,
+             h.status_livro_devolucao,
+             h.descricao,
+             al.nome AS nome_aluno,
+             liv.titulo AS titulo_livro
       FROM Historico h
-      LEFT JOIN Exemplar_Emprestado ee ON h.idExemplar_Emprestado = ee.id
-      LEFT JOIN Aluno al ON ee.idAluno = al.id
-      LEFT JOIN Exemplar ex ON ee.idExemplar = ex.id
+      LEFT JOIN Aluno al ON h.idAluno = al.id
+      LEFT JOIN Exemplar ex ON h.idExemplar = ex.id
       LEFT JOIN Livro liv ON ex.idLivro = liv.id
     `;
 
@@ -413,7 +421,7 @@ app.get('/historico', async (req, res) => {
       querySQL += `
         WHERE al.nome LIKE @busca
            OR liv.titulo LIKE @busca
-           OR h.descricao LIKE @busca
+           OR CAST(h.descricao AS NVARCHAR(MAX)) LIKE @busca
       `;
     }
 
@@ -426,7 +434,6 @@ app.get('/historico', async (req, res) => {
     res.status(500).json({ erro: err.message });
   }
 });
-
 app.get('/historico/:id', async (req, res) => {
   try {
     const pool = await getPool();
