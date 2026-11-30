@@ -392,25 +392,39 @@ app.get('/exemplar/disponiveis', async (req, res) => {
 
 // ─── Rota para buscar o histórico de empréstimos ───────────────────────────
 app.get('/historico', async (req, res) => {
-    try {
-        const pool = await getPool();
-        const { busca } = req.query;
+  try {
+    const pool = await getPool();
+    const busca = typeof req.query.busca === 'string' ? req.query.busca.trim() : '';
 
-        let querySQL = `SELECT * FROM Historico`;
+    const request = pool.request();
+    let querySQL = `
+      SELECT h.id, h.data_emprestimo, h.data_devolucao, h.data_pagamento_multa,
+             h.descricao, h.idExemplar_Emprestado,
+             al.nome AS nome_aluno, liv.titulo AS titulo_livro
+      FROM Historico h
+      LEFT JOIN Exemplar_Emprestado ee ON h.idExemplar_Emprestado = ee.id
+      LEFT JOIN Aluno al ON ee.idAluno = al.id
+      LEFT JOIN Exemplar ex ON ee.idExemplar = ex.id
+      LEFT JOIN Livro liv ON ex.idLivro = liv.id
+    `;
 
-        if (busca) {
-            // Se houver termo de busca, filtra se a tabela tiver colunas de texto
-            querySQL += ` WHERE status LIKE '%${busca}%'`;
-        }
-
-        querySQL += ` ORDER BY id DESC`;
-
-        const result = await pool.request().query(querySQL);
-        res.json(result.recordset);
-    } catch (err) {
-        console.error("Erro detalhado no histórico:", err);
-        res.status(500).json({ erro: err.message });
+    if (busca) {
+      request.input('busca', sql.NVarChar, `%${busca}%`);
+      querySQL += `
+        WHERE al.nome LIKE @busca
+           OR liv.titulo LIKE @busca
+           OR h.descricao LIKE @busca
+      `;
     }
+
+    querySQL += ` ORDER BY h.id DESC`;
+
+    const result = await request.query(querySQL);
+    res.json(result.recordset);
+  } catch (err) {
+    console.error('Erro detalhado no histórico:', err);
+    res.status(500).json({ erro: err.message });
+  }
 });
 
 app.get('/historico/:id', async (req, res) => {
